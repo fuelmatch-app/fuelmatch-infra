@@ -1,0 +1,63 @@
+services:
+  # ── API NestJS ───────────────────────────────────────────────
+  - type: web
+    name: fuelmatch-api
+    runtime: node
+    region: oregon  # mais próximo do Brasil com plano free
+    plan: free
+    branch: main
+    rootDir: .
+    buildCommand: npm ci && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && node dist/main
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      # Gerados pelo Render automaticamente ao linkar o Redis
+      - key: REDIS_URL
+        fromService:
+          name: fuelmatch-redis
+          type: redis
+          property: connectionString
+      # Configurar manualmente no dashboard do Render:
+      - key: DATABASE_URL
+        sync: false   # preencher com a connection string do Supabase
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION
+        value: 15m
+      - key: JWT_REFRESH_EXPIRATION
+        value: 7d
+      - key: AWS_REGION
+        value: sa-east-1
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_S3_BUCKET
+        sync: false
+      - key: CLOUDFRONT_URL
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        value: no-reply@fuelmatch.app
+      - key: PAGARME_API_KEY
+        sync: false
+      - key: PAGARME_WEBHOOK_SECRET
+        sync: false
+
+  # ── Redis (cache + refresh tokens) ───────────────────────────
+  - type: redis
+    name: fuelmatch-redis
+    plan: free
+    region: oregon
+    maxmemoryPolicy: allkeys-lru
